@@ -1,20 +1,35 @@
 name: Build APK
-on: [push, workflow_dispatch]
+
+on:
+  push:
+  workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
+
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: 8.9
+          gradle-version: "8.9"
+
       - run: unzip -q TikTunes.zip
+
+      - name: Add signing key
+        env:
+          KEYSTORE: ${{ secrets.TIKTUNES_KEYSTORE }}
+        run: |
+          if [ -n "$KEYSTORE" ]; then echo "$KEYSTORE" | base64 -d > TikTunes/app/tiktunes.jks; echo "Signing key added"; else echo "No signing key secret found"; fi
+
       - run: cd TikTunes && gradle assembleDebug --no-daemon
+
       - uses: actions/upload-artifact@v4
         with:
-          name: TikTunes-apk
-          path: TikTunes/app/build/outputs/apk/debug/app-debug.apk
+          name: TikTunes
+          path: TikTunes/app/build/outputs/apk/debug/*.apk
