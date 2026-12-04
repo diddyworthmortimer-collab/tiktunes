@@ -7,6 +7,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -21,6 +23,8 @@ jobs:
 
       - run: unzip -q TikTunes.zip
 
+      # Puts the TikTunes signing key in place (from the TIKTUNES_KEYSTORE secret), so every build
+      # can install over the last one and keep people's songs.
       - name: Add signing key
         env:
           KEYSTORE: ${{ secrets.TIKTUNES_KEYSTORE }}
@@ -33,3 +37,19 @@ jobs:
         with:
           name: TikTunes
           path: TikTunes/app/build/outputs/apk/debug/*.apk
+
+      # Publishes every build as a GitHub release, so the app can find it and update itself.
+      # Put [test] in the commit message to make it a test build: it's saved as a pre-release,
+      # which the app ignores, so nobody gets it until you mark it as the latest release.
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          if echo "$MSG" | grep -qiF "[test]"; then
+            KIND="--prerelease"; TITLE="TikTunes TEST build ${{ github.run_number }}"
+          else
+            KIND="--latest"; TITLE="TikTunes build ${{ github.run_number }}"
+          fi
+          gh release create "build-${{ github.run_number }}" TikTunes/app/build/outputs/apk/debug/TikTunes.apk \
+            --repo "${{ github.repository }}" --title "$TITLE" --notes "Automatic build" $KIND
