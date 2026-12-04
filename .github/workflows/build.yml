@@ -51,5 +51,5 @@ jobs:
           else
             KIND="--latest"; TITLE="TikTunes build ${{ github.run_number }}"
           fi
-          gh release create "build-${{ github.run_number }}" TikTunes/app/build/outputs/apk/debug/TikTunes.apk \
+          gh release create "build-${{ github.run_number }}" TikTunes/app/build/outputs/apk/debug/*.apk \
             --repo "${{ github.repository }}" --title "$TITLE" --notes "Automatic build" $KIND
